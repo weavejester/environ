@@ -143,6 +143,16 @@ characters "_" and "." with "-". The environment variable
 `DATABASE_URL` and the system property `database.url` are therefore
 both converted to the same keyword `:database-url`.
 
+### Warnings
+
+Environ warns when a value is coerced or when multiple sources define the
+same normalized key. Warnings are written to standard error and never include
+configuration values, since those values may be secrets.
+
+Warnings can be disabled before Environ loads by setting either the
+`ENVIRON_WARNINGS=false` environment variable or the
+`-Denviron.warnings=false` Java system property.
+
 [lein-pprint]: https://github.com/technomancy/leiningen/tree/master/lein-pprint
 [boot-test]:   https://github.com/adzerk-oss/boot-test
 

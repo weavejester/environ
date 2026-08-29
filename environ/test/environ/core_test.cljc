@@ -1,6 +1,7 @@
 (ns environ.core-test
   (:require #?(:clj [clojure.java.io :as io])
             #?(:cljs [goog.object :as obj])
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [environ.core :as environ]))
 
@@ -62,3 +63,31 @@
           (is (= (:bar env) ":baz")))))
     (testing "non Node.js environment"
       (is (= environ/env {})))))
+
+#?(:clj
+   (deftest warnings-are-safe-configurable-and-use-stderr
+     (let [property "environ.test-secret"
+           warning-property "environ.warnings"]
+       (try
+         (spit ".lein-env" (prn-str {:environ-test-secret "file-secret"}))
+         (System/setProperty property "property-secret")
+         (testing "warnings do not pollute stdout or disclose either value"
+           (let [out (java.io.StringWriter.)
+                 err (java.io.StringWriter.)]
+             (binding [*out* out *err* err]
+               (refresh-env))
+             (is (str/blank? (str out)))
+             (is (str/includes? (str err) ":environ-test-secret"))
+             (is (not (str/includes? (str err) "file-secret")))
+             (is (not (str/includes? (str err) "property-secret")))))
+         (testing "warnings can be disabled before environ.core initializes"
+           (System/setProperty warning-property "false")
+           (let [err (java.io.StringWriter.)]
+             (binding [*err* err]
+               (refresh-env))
+             (is (str/blank? (str err)))))
+         (finally
+           (System/clearProperty property)
+           (System/clearProperty warning-property)
+           (delete-file ".lein-env")
+           (refresh-env))))))
